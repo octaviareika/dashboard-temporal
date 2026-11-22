@@ -3,6 +3,7 @@ import './App.css';
 import 'leaflet/dist/leaflet.css';
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents, useMap } from 'react-leaflet';
 import PrecipitacaoRecenteChart from './components/PrecipitacaoRecenteChart';
+import FluviometriaRecenteChart from './components/FluviometriaRecenteChart';
 
 import L from 'leaflet';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
@@ -177,6 +178,9 @@ function App() {
 
           {/* Gráfico de Linha de Precipitação (Dados Recentes ANA - Opção A) */}
           <PrecipitacaoRecenteChart />
+
+          {/* Gráfico Fluviométrico (Nível do Rio e Vazão ANA) */}
+          <FluviometriaRecenteChart />
 
         </section>
       </main>

@@ -397,7 +397,6 @@ export async function buscarTelemetriaEstacao(token, codigoEstacao, range = 'DIA
 
     const data = await parseResponseJson(response);
     
-    // Normaliza retorno: a API pode retornar um array direto ou um objeto com .items
     if (Array.isArray(data)) return data;
     if (data && Array.isArray(data.items)) return data.items;
     if (data && typeof data.items === 'object') return Object.values(data.items);
@@ -622,3 +621,190 @@ export async function buscarSeriePrecipitacao({ codigoEstacao, range = 'DIAS_7',
     };
   }
 }
+
+/**
+ * Converte e enriquece os dados fluviométricos (nível/cota do rio e vazão) retornados
+ * pelo HidroinfoanaSerieTelemetricaAdotada para gráficos e métricas de monitoramento.
+ */
+export function formatarDadosFluviometria(items) {
+  if (!items) {
+    return {
+      medicoes: [],
+      estatisticas: {
+        nivelAtual: null,
+        nivelMin: null,
+        nivelMax: null,
+        vazaoAtual: null,
+        vazaoMin: null,
+        vazaoMax: null,
+        ultimaLeitura: null,
+        totalLeituras: 0,
+        temDadosNivel: false,
+        temDadosVazao: false,
+      }
+    };
+  }
+
+  const lista = Array.isArray(items) ? items : (typeof items === 'object' ? Object.values(items) : []);
+
+  // Ordenar cronologicamente crescente
+  const ordenados = lista
+    .map(item => {
+      const dataHoraStr = item.Data_Hora_Medicao || item.DataHoraMedicao || item.DataHora || item.dataHora || item.Data_Atualizacao || '';
+      
+      const nivelVal = parseFloat(item.Cota_Adotada ?? item.Cota ?? item.Nivel_Adotado ?? item.Nivel ?? item.nivel);
+      const vazaoVal = parseFloat(item.Vazao_Adotada ?? item.Vazao ?? item.vazao);
+
+      const nivel = !isNaN(nivelVal) && nivelVal >= 0 ? nivelVal : null;
+      const vazao = !isNaN(vazaoVal) && vazaoVal >= 0 ? vazaoVal : null;
+
+      return {
+        itemOriginal: item,
+        dataHoraStr,
+        nivel,
+        vazao,
+      };
+    })
+    .filter(p => Boolean(p.dataHoraStr))
+    .sort((a, b) => {
+      const ta = new Date(a.dataHoraStr.replace(' ', 'T')).getTime();
+      const tb = new Date(b.dataHoraStr.replace(' ', 'T')).getTime();
+      return ta - tb;
+    });
+
+  let nivelMin = null;
+  let nivelMax = null;
+  let vazaoMin = null;
+  let vazaoMax = null;
+  let temDadosNivel = false;
+  let temDadosVazao = false;
+
+  const medicoes = ordenados.map(({ dataHoraStr, nivel, vazao }) => {
+    let dataFormatada = dataHoraStr;
+    let diaLabel = '';
+    let horaLabel = '';
+
+    try {
+      const d = new Date(dataHoraStr.replace(' ', 'T'));
+      if (!isNaN(d.getTime())) {
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const min = String(d.getMinutes()).padStart(2, '0');
+        dataFormatada = `${dd}/${mm} ${hh}:${min}`;
+        diaLabel = `${dd}/${mm}`;
+        horaLabel = `${hh}:${min}`;
+      }
+    } catch {
+      // fallback
+    }
+
+    if (nivel !== null) {
+      temDadosNivel = true;
+      if (nivelMin === null || nivel < nivelMin) nivelMin = nivel;
+      if (nivelMax === null || nivel > nivelMax) nivelMax = nivel;
+    }
+
+    if (vazao !== null) {
+      temDadosVazao = true;
+      if (vazaoMin === null || vazao < vazaoMin) vazaoMin = vazao;
+      if (vazaoMax === null || vazao > vazaoMax) vazaoMax = vazao;
+    }
+
+    return {
+      dataHoraOriginal: dataHoraStr,
+      dataFormatada,
+      dia: diaLabel,
+      hora: horaLabel,
+      nivel: nivel !== null ? Number(nivel.toFixed(2)) : null,
+      vazao: vazao !== null ? Number(vazao.toFixed(2)) : null,
+    };
+  });
+
+  const ultimaMedicao = medicoes.length > 0 ? medicoes[medicoes.length - 1] : null;
+
+  return {
+    medicoes,
+    estatisticas: {
+      nivelAtual: ultimaMedicao ? ultimaMedicao.nivel : null,
+      nivelMin: nivelMin !== null ? Number(nivelMin.toFixed(2)) : null,
+      nivelMax: nivelMax !== null ? Number(nivelMax.toFixed(2)) : null,
+      vazaoAtual: ultimaMedicao ? ultimaMedicao.vazao : null,
+      vazaoMin: vazaoMin !== null ? Number(vazaoMin.toFixed(2)) : null,
+      vazaoMax: vazaoMax !== null ? Number(vazaoMax.toFixed(2)) : null,
+      ultimaLeitura: ultimaMedicao,
+      totalLeituras: medicoes.length,
+      temDadosNivel,
+      temDadosVazao,
+    }
+  };
+}
+
+/**
+ * Busca a série telemétrica fluviométrica recente de uma estação automática (nível e vazão)
+ * @param {Object} opcoes
+ * @param {string|number} opcoes.codigoEstacao Código telemétrico da estação (ex: 56850000)
+ * @param {string} [opcoes.range='DIAS_7'] Intervalo (HORA_24, DIAS_7, DIAS_14, DIAS_30)
+ * @param {string} [opcoes.token] Token JWT
+ */
+export async function buscarSerieFluviometria({ codigoEstacao, range = 'DIAS_7', token = null }) {
+  try {
+    const authToken = token || await obterTokenPadrao();
+    const items = await buscarTelemetriaEstacao(authToken, codigoEstacao, range);
+
+    if (!items || items.length === 0) {
+      return {
+        sucesso: true,
+        codigoEstacao,
+        range,
+        medicoes: [],
+        estatisticas: {
+          nivelAtual: null,
+          nivelMin: null,
+          nivelMax: null,
+          vazaoAtual: null,
+          vazaoMin: null,
+          vazaoMax: null,
+          ultimaLeitura: null,
+          totalLeituras: 0,
+          temDadosNivel: false,
+          temDadosVazao: false,
+        }
+      };
+    }
+
+    const resultado = formatarDadosFluviometria(items);
+    return {
+      sucesso: true,
+      codigoEstacao,
+      range,
+      ...resultado,
+    };
+  } catch (error) {
+    console.error('Erro ao buscar dados fluviométricos recentes:', error);
+    return {
+      sucesso: false,
+      codigoEstacao,
+      range,
+      erro: error.message || 'Falha na comunicação com a API HidroWeb.',
+      medicoes: [],
+      estatisticas: {
+        nivelAtual: null,
+        nivelMin: null,
+        nivelMax: null,
+        vazaoAtual: null,
+        vazaoMin: null,
+        vazaoMax: null,
+        ultimaLeitura: null,
+        totalLeituras: 0,
+        temDadosNivel: false,
+        temDadosVazao: false,
+      }
+    };
+  }
+}
+
+
+
+
+

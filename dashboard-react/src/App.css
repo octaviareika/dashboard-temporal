@@ -5,8 +5,8 @@
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  background-color: #f8fafc;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background: linear-gradient(180deg, #eef4fb 0%, #f8fafc 320px);
 }
 
 .dashboard-container {
@@ -61,24 +61,25 @@ body {
 
 .dashboard-main {
   flex: 1;
-  padding: 20px;
+  padding: 24px;
   margin: 0 auto;
   width: 100%;
+  max-width: 1440px;
 }
 
 .map-and-chart-section {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
   width: 100%;
 }
 
-/* Card do Mapa */
+/* ===================== Card do Mapa ===================== */
 .map-card {
   background: #ffffff;
-  border-radius: 12px;
-  padding: 16px 20px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+  border-radius: 16px;
+  padding: 22px 24px;
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
   border: 1px solid #e2e8f0;
   display: flex;
   flex-direction: column;
@@ -88,33 +89,423 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 14px;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.card-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #e0f2fe 0%, #ccfbf1 100%);
+  font-size: 20px;
+  flex-shrink: 0;
 }
 
 .card-header h2 {
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 700;
-  color: #1e293b;
+  color: #0f172a;
+  letter-spacing: -0.3px;
 }
 
-.city-badge {
-  background-color: #f1f5f9;
-  padding: 6px 14px;
-  border-radius: 20px;
+.card-subtitle {
   font-size: 13px;
-  color: #475569;
-  border: 1px solid #cbd5e1;
+  color: #64748b;
+  margin-top: 2px;
 }
 
-.map-wrapper {
-  height: 420px;
-  width: 100%;
+/* Badge da estação selecionada */
+.city-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  color: #0369a1;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.city-badge:empty {
+  display: none;
+}
+
+/* Barra do select de Tipo de Sensor */
+.map-card > div:nth-child(2) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.filter-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 15px;
+  padding: 8px 38px 8px 14px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.filter-select:hover {
+  border-color: #94a3b8;
+  background-color: #f8fafc;
+}
+
+.filter-select:focus {
+  outline: none;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+}
+
+/* Chip da estação selecionada */
+.selected-station-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  color: #0c4a6e;
+  max-width: 360px;
+}
+
+.selected-station-chip div {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.selected-station-chip strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.selected-station-chip .chip-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #0284c7;
+}
+
+.selected-station-chip.vazio {
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+/* Bolinha de cor por tipo */
+.chip-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+}
+.chip-dot.pluviometrica { background: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.18); }
+.chip-dot.fluviometrica { background: #0d9488; box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.18); }
+
+/* Filtro segmentado */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.filter-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.filter-segmented {
+  display: flex;
+  flex-wrap: wrap;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 10px;
+  gap: 2px;
+}
+
+.filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 7px 14px;
   border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-family: inherit;
+}
+
+.filter-btn:hover {
+  color: #0f172a;
+}
+
+.filter-btn.active {
+  background: #ffffff;
+  color: #0369a1;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.filter-count {
+  font-size: 11px;
+  font-weight: 700;
+  background: #e2e8f0;
+  color: #475569;
+  padding: 1px 7px;
+  border-radius: 9999px;
+}
+
+.filter-btn.active .filter-count {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+/* Mapa */
+.map-wrapper {
+  position: relative;
+  height: 460px;
+  width: 100%;
+  border-radius: 12px;
   overflow: hidden;
   border: 1px solid #e2e8f0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+
+.map-wrapper .leaflet-container {
+  font-family: inherit;
+}
+
+.map-wrapper .leaflet-control-zoom {
+  border: none !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.15) !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+}
+
+.map-wrapper .leaflet-control-zoom a {
+  color: #334155 !important;
+  width: 34px !important;
+  height: 34px !important;
+  line-height: 34px !important;
+}
+
+.map-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(2px);
+  font-size: 14px;
+  font-weight: 600;
+  color: #0284c7;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid #bae6fd;
+  border-top-color: #0284c7;
+  border-radius: 50%;
+  animation: girar 0.8s linear infinite;
+}
+
+@keyframes girar {
+  to { transform: rotate(360deg); }
+}
+
+/* Legenda flutuante */
+.map-legend {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 500;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(4px);
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+  font-size: 12px;
+  color: #334155;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.legend-title {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #94a3b8;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+/* Marcadores customizados */
+.station-marker-wrapper {
+  background: transparent;
+  border: none;
+}
+
+.station-marker {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.3);
+  transition: transform 0.15s ease;
+  cursor: pointer;
+}
+
+.station-marker span {
+  font-size: 13px;
+  line-height: 1;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2));
+}
+
+.station-marker.pluviometrica { background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%); }
+.station-marker.fluviometrica { background: linear-gradient(135deg, #2dd4bf 0%, #0d9488 100%); }
+
+.station-marker:hover {
+  transform: scale(1.15);
+}
+
+.station-marker.selected span {
+  font-size: 17px;
+}
+
+.station-marker.selected.pluviometrica { animation: pulsoAzul 1.8s ease-out infinite; }
+.station-marker.selected.fluviometrica { animation: pulsoVerde 1.8s ease-out infinite; }
+
+@keyframes pulsoAzul {
+  0%   { box-shadow: 0 3px 10px rgba(15, 23, 42, 0.3), 0 0 0 0 rgba(2, 132, 199, 0.55); }
+  100% { box-shadow: 0 3px 10px rgba(15, 23, 42, 0.3), 0 0 0 16px rgba(2, 132, 199, 0); }
+}
+@keyframes pulsoVerde {
+  0%   { box-shadow: 0 3px 10px rgba(15, 23, 42, 0.3), 0 0 0 0 rgba(13, 148, 136, 0.55); }
+  100% { box-shadow: 0 3px 10px rgba(15, 23, 42, 0.3), 0 0 0 16px rgba(13, 148, 136, 0); }
+}
+
+/* Popup */
+.station-popup .leaflet-popup-content-wrapper {
+  border-radius: 12px;
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.2);
+  padding: 0;
+}
+
+.station-popup .leaflet-popup-content {
+  margin: 14px 16px;
+  min-width: 220px;
+}
+
+.popup-content {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.popup-tag {
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+.popup-tag.pluviometrica { background: #e0f2fe; color: #0369a1; }
+.popup-tag.fluviometrica { background: #ccfbf1; color: #0f766e; }
+
+.popup-title {
+  font-size: 14px;
+  color: #0f172a;
+  margin-bottom: 4px;
+}
+
+.popup-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.popup-row b {
+  color: #1e293b;
+  font-weight: 600;
+  text-align: right;
+}
+
+.popup-hint {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+  font-size: 11px;
+  color: #0284c7;
+  font-weight: 600;
 }
 
 @media (max-width: 768px) {
+  .dashboard-main {
+    padding: 14px;
+  }
   .dashboard-header {
     flex-direction: column;
     gap: 8px;
@@ -123,9 +514,11 @@ body {
   .card-header {
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+  }
+  .selected-station-chip {
+    max-width: 100%;
   }
   .map-wrapper {
-    height: 300px;
+    height: 340px;
   }
 }

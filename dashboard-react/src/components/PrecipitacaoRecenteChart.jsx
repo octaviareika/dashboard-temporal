@@ -123,8 +123,19 @@ const LabelDiaAtual = ({ viewBox }) => {
   );
 };
 
-export default function PrecipitacaoRecenteChart({ codigoEstacaoInicial = '56850000' }) {
-  const [codigoEstacao, setCodigoEstacao] = useState(codigoEstacaoInicial);
+export default function PrecipitacaoRecenteChart({ codigoEstacaoInicial = '56850000', estacaoSelecionada = null }) {
+  const [codigoEstacao, setCodigoEstacao] = useState(
+    estacaoSelecionada?.codigo ? String(estacaoSelecionada.codigo) : codigoEstacaoInicial
+  );
+
+  // Sincroniza com a estação clicada no mapa (sem bloquear o <select> interno)
+  const [estacaoAnterior, setEstacaoAnterior] = useState(estacaoSelecionada);
+  if (estacaoSelecionada !== estacaoAnterior) {
+    setEstacaoAnterior(estacaoSelecionada);
+    if (estacaoSelecionada?.codigo) {
+      setCodigoEstacao(String(estacaoSelecionada.codigo));
+    }
+  }
   const [periodo, setPeriodo] = useState('DIAS_7');
   const [modoVisualizacao, setModoVisualizacao] = useState('leituras');
   const [carregando, setCarregando] = useState(false);
@@ -142,13 +153,16 @@ export default function PrecipitacaoRecenteChart({ codigoEstacaoInicial = '56850
   });
 
   const estacaoInfo = useMemo(() => {
-    return ESTACOES_VALE_RIO_DOCE.find(e => String(e.codigo) === String(codigoEstacao)) || {
+    const daLista = ESTACOES_VALE_RIO_DOCE.find(e => String(e.codigo) === String(codigoEstacao));
+    if (daLista) return daLista;
+    if (estacaoSelecionada && String(estacaoSelecionada.codigo) === String(codigoEstacao)) return estacaoSelecionada;
+    return {
       nome: `Estação Telemétrica ANA ${codigoEstacao}`,
       municipio: 'Bacia Hidrográfica',
       rio: 'Rede Hidrometeorológica Nacional',
       uf: 'MG'
     };
-  }, [codigoEstacao]);
+  }, [codigoEstacao, estacaoSelecionada]);
 
   const carregarDados = useCallback(async () => {
     setCarregando(true);
@@ -315,6 +329,12 @@ export default function PrecipitacaoRecenteChart({ codigoEstacaoInicial = '56850
                 cursor: 'pointer'
               }}
             >
+              {/* Estação clicada no mapa que não está na lista fixa */}
+              {!ESTACOES_VALE_RIO_DOCE.some(e => String(e.codigo) === String(codigoEstacao)) && (
+                <option value={codigoEstacao}>
+                  {estacaoInfo.nome} ({codigoEstacao}){estacaoInfo.municipio ? ` - ${estacaoInfo.municipio}` : ''}
+                </option>
+              )}
               {ESTACOES_VALE_RIO_DOCE.map((est) => (
                 <option key={est.codigo} value={est.codigo}>
                   {est.nome} ({est.codigo}) - {est.municipio}

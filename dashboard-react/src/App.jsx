@@ -4,25 +4,45 @@ import 'leaflet/dist/leaflet.css';
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents, useMap } from 'react-leaflet';
 import PrecipitacaoRecenteChart from './components/PrecipitacaoRecenteChart';
 import FluviometriaRecenteChart from './components/FluviometriaRecenteChart';
+import {
+  carregarEstacoesHidroweb,
+  obterTokenPadrao,
+  ESTACOES_VALE_RIO_DOCE,
+} from './api_controller/hidroWebService';
 
 import L from 'leaflet';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 
-const SENSORES_MOCK = [
-  { id: 1, nome: "Sensor Estação Centro", tipo: "temperatura", lat: -19.9200, lng: -43.9380 },
-  { id: 2, nome: "Sensor Estação Pampulha", tipo: "pluviosidade", lat: -19.8520, lng: -43.9700 },
-  { id: 3, nome: "Sensor Estação Barreiro", tipo: "umidade", lat: -19.9750, lng: -44.0200 },
-  { id: 4, nome: "Sensor Estação Venda Nova", tipo: "temperatura", lat: -19.8100, lng: -43.9550 },
-  { id: 5, nome: "Sensor Estação Leste", tipo: "pluviosidade", lat: -19.9050, lng: -43.9100 },
-];
-
 const TIPOS_SENSOR = [
   { valor: 'todos', label: 'Todos os Sensores' },
-  { valor: 'temperatura', label: 'Temperatura' },
-  { valor: 'pluviosidade', label: 'Pluviosidade' },
-  { valor: 'umidade', label: 'Umidade' },
+  { valor: 'pluviometrica', label: 'Pluviométrica (chuva)' },
+  { valor: 'fluviometrica', label: 'Fluviométrica (rio)' },
 ];
+
+const LABEL_TIPO = {
+  pluviometrica: 'Pluviométrica',
+  fluviometrica: 'Fluviométrica',
+};
+
+// A lista fixa usa 'pluviosidade'; a API usa 'pluviometrica' / 'fluviometrica'
+function normalizarEstacoes(lista) {
+  return lista.map(e => ({
+    ...e,
+    tipo: e.tipo === 'fluviometrica' ? 'fluviometrica' : 'pluviometrica',
+  }));
+}
+
+// Enquadra o mapa nas estações quando elas são carregadas
+function AjustarMapaEstacoes({ estacoes }) {
+  const map = useMap();
+  useEffect(() => {
+    if (estacoes.length > 0) {
+      map.fitBounds(estacoes.map(e => [e.lat, e.lng]), { padding: [30, 30] });
+    }
+  }, [estacoes, map]);
+  return null;
+}
 
 let DefaultIcon = L.icon({
   iconUrl: markerIcon,
@@ -32,29 +52,6 @@ let DefaultIcon = L.icon({
   popupAnchor: [1, -34]
 });
 L.Marker.prototype.options.icon = DefaultIcon;
-
-async function buscarNomeDaCidade(lat, long) {
-  try {
-    const response = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${long}`,
-      {
-        headers: {
-          'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.8'
-        },
-      }
-    );
-    const data = await response.json();
-    if (data && data.address) {
-      const cidade = data.address.city || data.address.town || data.address.village || '';
-      const estado = data.address.state || '';
-      return `${cidade}, ${estado}`;
-    }
-    return null;
-  } catch (error) {
-    console.error("Erro ao buscar o nome da cidade", error);
-    return null;
-  }
-}
 
 function MapClickHandler({ onLocationSelect }) {
   useMapEvents({
@@ -77,19 +74,37 @@ function MapViewController({ center }) {
 
 function App() { 
   const [posicao, setPosicao] = useState([-19.9167, -43.9345]); // Centro em Belo Horizonte, MG por padrão
-  const [nomeCidade, setNomeCidade] = useState("Belo Horizonte, MG");
   const [sensor, setSensor] = useState('todos');
   const [sensorSelecionado, setSensorSelecionado] = useState(null);
 
-  const sensoresFiltrados = SENSORES_MOCK.filter(
+  const [estacoes, setEstacoes] = useState([]);
+
+  // Carrega as estações reais da ANA (HidroInventarioEstacoes); se falhar, usa a lista fixa
+  useEffect(() => {
+    let ativo = true;
+    async function carregar() {
+      let lista = ESTACOES_VALE_RIO_DOCE;
+      try {
+        const token = await obterTokenPadrao();
+        const daApi = await carregarEstacoesHidroweb(token, 'MG');
+        // Só estações telemétricas têm dados recentes para os gráficos
+        const telemetricas = daApi.filter(e => e.isTelemetrica !== false);
+        if (telemetricas.length > 0) lista = telemetricas;
+      } catch (err) {
+        console.warn('Usando estações fixas do Vale do Rio Doce:', err.message);
+      }
+      if (ativo) setEstacoes(normalizarEstacoes(lista));
+    }
+    carregar();
+    return () => { ativo = false; };
+  }, []);
+
+  const sensoresFiltrados = estacoes.filter(
     s => sensor === 'todos' || s.tipo === sensor
   );
 
-  const atualizarPosicao = useCallback(async (lat, long) => {
+  const atualizarPosicao = useCallback((lat, long) => {
     setPosicao([lat, long]);
-    setNomeCidade("Buscando cidade...");
-    const cidade = await buscarNomeDaCidade(lat, long);
-    setNomeCidade(cidade || "Belo Horizonte, MG");
   }, []);
 
   useEffect(() => {
@@ -120,9 +135,8 @@ function App() {
           {/* Card do Mapa */}
           <div className="map-card">
             <div className="card-header">
-              <h2>Mapa de Alertas de Dengue na Última Semana</h2>
+              <h2>Mapa de Monitoramento Hidroclimático</h2>
               <div className="city-badge">
-                Cidade selecionada: <strong>{nomeCidade}</strong>
                 {sensorSelecionado && <span> • {sensorSelecionado.nome}</span>}
               </div>
             </div> 
@@ -149,6 +163,7 @@ function App() {
               <MapContainer center={posicao} zoom={12} style={{ width: '100%', height: '100%' }}>
                 <MapViewController center={posicao} />
                 <MapClickHandler onLocationSelect={handleMapClick} />
+                <AjustarMapaEstacoes estacoes={estacoes} />
                 <TileLayer
                   attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                   url='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
@@ -159,7 +174,9 @@ function App() {
                     position={[sensor.lat, sensor.lng]}
                     eventHandlers={{
                       click: () => {
-                        setSensorSelecionado(sensor);
+                        // Novo objeto a cada clique: os gráficos recarregam mesmo
+                        // se a mesma estação for clicada de novo após usar o <select>
+                        setSensorSelecionado({ ...sensor });
                         atualizarPosicao(sensor.lat, sensor.lng);
                       },
                     }}
@@ -167,7 +184,9 @@ function App() {
                     <Popup>
                       <div>
                         <strong>{sensor.nome}</strong><br />
-                        Tipo: {sensor.tipo}
+                        Código: {sensor.codigo}<br />
+                        Tipo: {LABEL_TIPO[sensor.tipo] || sensor.tipo}<br />
+                        {sensor.rio} • {sensor.municipio}
                       </div>
                     </Popup>
                   </Marker>
@@ -177,10 +196,10 @@ function App() {
           </div>
 
           {/* Gráfico de Linha de Precipitação (Dados Recentes ANA - Opção A) */}
-          <PrecipitacaoRecenteChart />
+          <PrecipitacaoRecenteChart estacaoSelecionada={sensorSelecionado} />
 
           {/* Gráfico Fluviométrico (Nível do Rio e Vazão ANA) */}
-          <FluviometriaRecenteChart />
+          <FluviometriaRecenteChart estacaoSelecionada={sensorSelecionado} />
 
         </section>
       </main>

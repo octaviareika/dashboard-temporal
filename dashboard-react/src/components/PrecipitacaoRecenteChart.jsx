@@ -267,7 +267,7 @@ export default function PrecipitacaoRecenteChart({ codigoEstacaoInicial = '56850
         paddingBottom: '16px'
       }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
             <span style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -305,16 +305,17 @@ export default function PrecipitacaoRecenteChart({ codigoEstacaoInicial = '56850
               Telemetria Ativa
             </span>
           </div>
-          <p style={{ margin: '4px 0 0 42px', fontSize: '13px', color: '#64748b' }}>
+          <p className="chart-subtitle" style={{ margin: '4px 0 0 42px', fontSize: '13px', color: '#64748b' }}>
             Série telemétrica adotada (chuva acumulada em mm) via <code>GET /HidroinfoanaSerieTelemetricaAdotada/v1</code>
           </p>
         </div>
 
         {/* Controles de Estação e Período */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
-          <div>
+        <div className="chart-controls" style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+          <div className="chart-select-wrap">
             <select
               id="select-estacao-precipitacao"
+              className="chart-select"
               value={codigoEstacao}
               onChange={(e) => setCodigoEstacao(e.target.value)}
               style={{
@@ -326,7 +327,8 @@ export default function PrecipitacaoRecenteChart({ codigoEstacaoInicial = '56850
                 color: '#1e293b',
                 fontWeight: '500',
                 outline: 'none',
-                cursor: 'pointer'
+                cursor: 'pointer',
+                maxWidth: '100%'
               }}
             >
               {/* Estação clicada no mapa que não está na lista fixa */}
@@ -344,7 +346,7 @@ export default function PrecipitacaoRecenteChart({ codigoEstacaoInicial = '56850
           </div>
 
           {/* Filtro de Range (Janela temporal até 30 dias) */}
-          <div style={{ display: 'flex', background: '#f1f5f9', padding: '3px', borderRadius: '8px' }}>
+          <div className="chart-period-group" style={{ display: 'flex', flexWrap: 'wrap', background: '#f1f5f9', padding: '3px', borderRadius: '8px' }}>
             {PERIODOS.map((p) => (
               <button
                 key={p.valor}
@@ -373,6 +375,7 @@ export default function PrecipitacaoRecenteChart({ codigoEstacaoInicial = '56850
           <button
             type="button"
             id="btn-recarregar-telemetria"
+            className="chart-refresh-btn"
             onClick={carregarDados}
             disabled={carregando}
             title="Atualizar dados telemétricos"
@@ -396,9 +399,9 @@ export default function PrecipitacaoRecenteChart({ codigoEstacaoInicial = '56850
       </div>
 
       {/* Cards de Métricas / KPIs Hidrológicos */}
-      <div style={{
+      <div className="chart-kpi-grid" style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(210px, 100%), 1fr))',
         gap: '12px',
         marginBottom: '20px'
       }}>
@@ -484,7 +487,7 @@ export default function PrecipitacaoRecenteChart({ codigoEstacaoInicial = '56850
         gap: '12px',
         marginBottom: '16px'
       }}>
-        <div style={{ display: 'flex', gap: '8px' }}>
+        <div className="chart-modes-group" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
           {MODOS_VISUALIZACAO.map(modo => (
             <button
               key={modo.id}
@@ -524,6 +527,8 @@ export default function PrecipitacaoRecenteChart({ codigoEstacaoInicial = '56850
           fontSize: '13px',
           marginBottom: '16px',
           display: 'flex',
+          flexWrap: 'wrap',
+          gap: '8px',
           justifyContent: 'space-between',
           alignItems: 'center'
         }}>
@@ -547,7 +552,7 @@ export default function PrecipitacaoRecenteChart({ codigoEstacaoInicial = '56850
       )}
 
       {/* Área do Gráfico */}
-      <div style={{ width: '100%', height: 350, position: 'relative' }}>
+      <div className="chart-area-container" style={{ width: '100%', height: 350, position: 'relative' }}>
         {carregando && (
           <div style={{
             position: 'absolute',

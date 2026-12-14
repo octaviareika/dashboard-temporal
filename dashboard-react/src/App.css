@@ -7,6 +7,7 @@
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   background: linear-gradient(180deg, #eef4fb 0%, #f8fafc 320px);
+  overflow-x: hidden;
 }
 
 .dashboard-container {
@@ -14,6 +15,7 @@ body {
   flex-direction: column;
   min-height: 100vh;
   width: 100%;
+  overflow-x: hidden;
 }
 
 .dashboard-header {
@@ -502,23 +504,125 @@ body {
   font-weight: 600;
 }
 
+/* ===================== Responsividade ===================== */
+
+/* Tablets */
+@media (max-width: 1024px) {
+  .dashboard-main {
+    padding: 18px;
+  }
+  .map-wrapper {
+    height: 400px;
+  }
+  .chart-controls {
+    width: 100%;
+  }
+}
+
+/* Tablets pequenos e smartphones em paisagem */
 @media (max-width: 768px) {
   .dashboard-main {
-    padding: 14px;
+    padding: 12px;
   }
   .dashboard-header {
     flex-direction: column;
     gap: 8px;
     text-align: center;
+    padding: 12px 16px;
+  }
+  .map-card,
+  .precipitacao-chart-card,
+  .fluviometria-chart-card {
+    padding: 16px !important;
+    border-radius: 12px !important;
   }
   .card-header {
     flex-direction: column;
     align-items: flex-start;
+    gap: 10px;
   }
-  .selected-station-chip {
+  .card-header h2,
+  .precipitacao-chart-card h3,
+  .fluviometria-chart-card h3 {
+    font-size: 16px !important;
+    line-height: 1.3;
+  }
+  .selected-station-chip,
+  .city-badge {
     max-width: 100%;
+    font-size: 12px;
+  }
+  .map-card > div:nth-child(2) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .filter-select {
+    width: 100%;
   }
   .map-wrapper {
-    height: 340px;
+    height: 320px;
+  }
+  .chart-subtitle {
+    margin-left: 0 !important;
+    margin-top: 8px !important;
+    font-size: 12px !important;
+    word-break: break-word;
+  }
+  .chart-controls {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+  .chart-select-wrap,
+  .chart-select {
+    width: 100%;
+  }
+  .chart-period-group {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+    width: 100%;
+  }
+  .chart-period-group button {
+    width: 100%;
+    text-align: center;
+  }
+  .chart-refresh-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .chart-modes-group {
+    width: 100%;
+  }
+  .chart-modes-group button {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+  .chart-area-container {
+    height: 290px !important;
+  }
+}
+
+/* Smartphones pequenos */
+@media (max-width: 480px) {
+  .dashboard-main {
+    padding: 8px;
+  }
+  .map-and-chart-section {
+    gap: 14px;
+  }
+  .map-wrapper {
+    height: 260px;
+  }
+  .chart-kpi-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .chart-area-container {
+    height: 250px !important;
+  }
+  .station-popup .leaflet-popup-content {
+    min-width: 180px;
+    margin: 10px 12px;
   }
 }
